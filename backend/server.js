@@ -62,14 +62,31 @@ io.on('connection', (socket) => {
     });
 
     // ── Public / Group Room ──────────────────────────────
+    // Track which rooms each socket has already joined
+    const socketRooms = new Map(); // socketId -> Set of rooms
+
     socket.on('join_room', async ({ room, username }) => {
+        // Check if already in this room — don't broadcast join again
+        if (!socketRooms.has(socket.id)) {
+            socketRooms.set(socket.id, new Set());
+        }
+
+        const alreadyJoined = socketRooms.get(socket.id).has(room);
         socket.join(room);
+        socketRooms.get(socket.id).add(room);
+
+        // Load message history
         const messages = await Message.find({ room, isDeleted: false })
             .sort({ createdAt: -1 }).limit(50).lean();
         socket.emit('message_history', messages.reverse());
-        socket.to(room).emit('user_joined', {
-            message: `${username} joined`, timestamp: new Date()
-        });
+
+        // Only broadcast "joined" if truly first time joining this room
+        if (!alreadyJoined) {
+            socket.to(room).emit('user_joined', {
+                message: `${username} joined`,
+                timestamp: new Date()
+            });
+        }
     });
 
     // ── Private Chat ─────────────────────────────────────
@@ -161,14 +178,19 @@ io.on('connection', (socket) => {
 
     // ── Typing ────────────────────────────────────────────
     socket.on('typing', ({ room, username }) => {
-        socket.to(room).emit('user_typing', { username });
+        // Only emit to users IN that specific room
+        socket.to(room).emit('user_typing', { username, room });
     });
+
     socket.on('stop_typing', ({ room }) => {
-        socket.to(room).emit('user_stop_typing');
+        socket.to(room).emit('user_stop_typing', { room });
     });
 
     // ── Disconnect ────────────────────────────────────────
     socket.on('disconnect', async () => {
+        // Cleanup room tracking
+        socketRooms.delete(socket.id);
+
         const userData = onlineUsers.get(socket.id);
         if (userData) {
             onlineUsers.delete(socket.id);

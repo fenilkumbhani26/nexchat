@@ -1,9 +1,26 @@
 import { create } from 'zustand';
 
 const useChatStore = create((set, get) => ({
+
+    unreadCounts: {},  // { roomKey: count }
+
+    incrementUnread: (roomKey) => set(state => ({
+        unreadCounts: {
+            ...state.unreadCounts,
+            [roomKey]: (state.unreadCounts[roomKey] || 0) + 1
+        }
+    })),
+
+    clearUnread: (roomKey) => set(state => ({
+        unreadCounts: {
+            ...state.unreadCounts,
+            [roomKey]: 0
+        }
+    })),
+
     // Active chat
-    activeRoom: 'General',
-    activeRoomType: 'public', // public | private | group
+    activeRoom: null,
+    activeRoomType: null, // public | private | group
     activePeer: null,     // for private chat
     activeGroup: null,     // for group chat
 

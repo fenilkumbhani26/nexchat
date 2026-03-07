@@ -10,4 +10,20 @@ api.interceptors.request.use(config => {
     return config;
 });
 
+// Response interceptor — auto redirect on invalid token
+api.interceptors.response.use(
+    response => response,
+    error => {
+        if (error.response?.status === 401) {
+            // Clear all stored data
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+
+            // Redirect to login
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default api;
