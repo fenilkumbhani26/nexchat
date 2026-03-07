@@ -41,10 +41,15 @@ router.get('/my', authMiddleware, async (req, res) => {
 });
 
 // Get public groups
+// Get public groups (exclude groups user is already member of)
 router.get('/public', authMiddleware, async (req, res) => {
     try {
-        const groups = await Group.find({ isPublic: true })
+        const groups = await Group.find({
+            isPublic: true,
+            'members.user': { $ne: req.user.userId }
+        })
             .populate('createdBy', 'username')
+            .populate('members.user', 'username')
             .limit(20);
         res.json(groups);
     } catch (err) {
@@ -57,6 +62,11 @@ router.post('/:id/join', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
         if (!group) return res.status(404).json({ message: 'Group not found' });
+
+        // Private group — cannot join without invite
+        if (!group.isPublic) {
+            return res.status(403).json({ message: 'This is a private group' });
+        }
 
         const isMember = group.members.some(
             m => m.user.toString() === req.user.userId

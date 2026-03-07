@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useChatStore from '../store/chatStore';
 import UnreadBadge from './UnreadBadge';
+import PublicGroupsList from './PublicGroupsList';
 import api from '../api';
-import toast from 'react-hot-toast';
-
-const PUBLIC_ROOMS = ['General', 'Technology', 'Random', 'Sports', 'Music'];
 
 export default function Sidebar({ onClose }) {
     const { user, logout } = useAuth();
@@ -17,7 +15,7 @@ export default function Sidebar({ onClose }) {
         setShowCreateGroup,
     } = useChatStore();
 
-    const [tab, setTab] = useState('rooms');
+    const [tab, setTab] = useState('people');
     const [search, setSearch] = useState('');
     const [joinConfirm, setJoinConfirm] = useState(null);
 
@@ -50,13 +48,6 @@ export default function Sidebar({ onClose }) {
             : type === 'group' && group
                 ? `group_${group._id}`
                 : room;
-
-        if (type === 'public' && activeRoom !== room) {
-            setJoinConfirm(room);
-            return;
-        }
-
-        if (type === 'public' && activeRoom === room) return;
 
         clearUnread(key);
         setActiveRoom(room, type, peer, group);
@@ -107,9 +98,9 @@ export default function Sidebar({ onClose }) {
                 </div>
             </div>
 
-            {/* Tabs */}
+            {/* Tabs — only People & Groups */}
             <div className="flex border-b border-gray-800">
-                {['rooms', 'people', 'groups'].map(t => (
+                {['people', 'groups'].map(t => (
                     <button key={t} onClick={() => setTab(t)}
                         className={`flex-1 py-3 text-xs font-semibold capitalize transition relative ${tab === t
                             ? 'text-blue-400'
@@ -124,62 +115,23 @@ export default function Sidebar({ onClose }) {
             </div>
 
             {/* Search */}
-            {(tab === 'people' || tab === 'groups') && (
-                <div className="p-3">
-                    <div className="flex items-center gap-2 bg-gray-800 rounded-lg px-3 py-2">
-                        <span className="text-gray-500 text-sm">🔍</span>
-                        <input
-                            type="text"
-                            placeholder="Search..."
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            className="flex-1 bg-transparent text-white text-sm outline-none placeholder-gray-600"
-                        />
-                    </div>
+            <div className="p-3">
+                <div className="flex items-center gap-2 bg-gray-800 rounded-lg px-3 py-2">
+                    <span className="text-gray-500 text-sm">🔍</span>
+                    <input
+                        type="text"
+                        placeholder="Search..."
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        className="flex-1 bg-transparent text-white text-sm outline-none placeholder-gray-600"
+                    />
                 </div>
-            )}
+            </div>
 
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-3 space-y-0.5 scrollbar-hide">
 
-                {/* Rooms Tab */}
-                {tab === 'rooms' && (
-                    <>
-                        <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 py-2">
-                            Public Rooms
-                        </p>
-                        {PUBLIC_ROOMS.map(room => (
-                            <div key={room} className="relative group">
-                                <button
-                                    onClick={() => handleRoomClick(room, 'public', null, null)}
-                                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${activeRoom === room
-                                        ? 'bg-blue-600 text-white shadow-lg'
-                                        : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-                                        }`}>
-                                    <span className={`text-base ${activeRoom === room ? 'text-white' : 'text-gray-600'}`}>#</span>
-                                    <span className="flex-1 text-left font-medium">{room}</span>
-                                    <UnreadBadge count={unreadCounts[room]} />
-                                </button>
-                            </div>
-                        ))}
-
-                        {onlineUsers.length > 0 && (
-                            <>
-                                <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 pt-4 pb-2">
-                                    Online — {onlineUsers.length}
-                                </p>
-                                {onlineUsers.map((u, i) => (
-                                    <div key={i} className="flex items-center gap-2 px-3 py-1.5">
-                                        <span className="w-2 h-2 bg-green-400 rounded-full flex-shrink-0 shadow-sm shadow-green-400"></span>
-                                        <span className="text-gray-400 text-sm">{u.username}</span>
-                                    </div>
-                                ))}
-                            </>
-                        )}
-                    </>
-                )}
-
-                {/* People Tab */}
+                {/* ── People Tab ── */}
                 {tab === 'people' && (
                     <>
                         <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 py-2">
@@ -208,7 +160,10 @@ export default function Sidebar({ onClose }) {
                                     </div>
                                     <div className="text-left flex-1 min-w-0">
                                         <p className="text-sm font-medium truncate">{u.username}</p>
-                                        <p className={`text-xs ${u.isOnline ? 'text-green-400' : 'text-gray-600'}`}>
+                                        <p className={`text-xs ${activeRoom === privateRoom
+                                            ? 'text-blue-200'
+                                            : u.isOnline ? 'text-green-400' : 'text-gray-600'
+                                            }`}>
                                             {u.isOnline ? 'Online' : 'Offline'}
                                         </p>
                                     </div>
@@ -219,9 +174,10 @@ export default function Sidebar({ onClose }) {
                     </>
                 )}
 
-                {/* Groups Tab */}
+                {/* ── Groups Tab ── */}
                 {tab === 'groups' && (
                     <>
+                        {/* New Group Button */}
                         <button
                             onClick={() => setShowCreateGroup(true)}
                             className="w-full flex items-center gap-2 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-xl text-white text-sm font-semibold transition mb-3 shadow-lg"
@@ -230,73 +186,61 @@ export default function Sidebar({ onClose }) {
                             New Group
                         </button>
 
-                        {myGroups.length === 0 && (
-                            <div className="text-center py-8">
-                                <p className="text-4xl mb-3">👥</p>
+                        {/* My Groups */}
+                        {myGroups.length === 0 ? (
+                            <div className="text-center py-6">
+                                <p className="text-3xl mb-2">👥</p>
                                 <p className="text-gray-500 text-sm">No groups yet</p>
-                                <p className="text-gray-600 text-xs">Create one above!</p>
+                                <p className="text-gray-600 text-xs">Create or join one below!</p>
                             </div>
+                        ) : (
+                            <>
+                                <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 py-2">
+                                    My Groups ({myGroups.length})
+                                </p>
+                                {myGroups
+                                    .filter(g => g.name.toLowerCase().includes(search.toLowerCase()))
+                                    .map(g => {
+                                        const groupKey = `group_${g._id}`;
+                                        return (
+                                            <button key={g._id}
+                                                onClick={() => handleRoomClick(groupKey, 'group', null, g)}
+                                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${activeRoom === groupKey
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                                                    }`}>
+                                                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow">
+                                                    {g.name[0].toUpperCase()}
+                                                </div>
+                                                <div className="text-left flex-1 min-w-0">
+                                                    <p className="text-sm font-medium truncate flex items-center gap-1">
+                                                        {g.name}
+                                                        {/* isPublic badge on group item */}
+                                                        <span className="text-xs opacity-60">
+                                                            {g.isPublic ? '🌐' : '🔒'}
+                                                        </span>
+                                                    </p>
+                                                    <p className={`text-xs ${activeRoom === groupKey ? 'text-blue-200' : 'text-gray-500'}`}>
+                                                        {g.members?.length} members
+                                                    </p>
+                                                </div>
+                                                <UnreadBadge count={unreadCounts[groupKey]} />
+                                            </button>
+                                        );
+                                    })}
+                            </>
                         )}
 
-                        {myGroups
-                            .filter(g => g.name.toLowerCase().includes(search.toLowerCase()))
-                            .map(g => {
-                                const groupKey = `group_${g._id}`;
-                                return (
-                                    <button key={g._id}
-                                        onClick={() => handleRoomClick(groupKey, 'group', null, g)}
-                                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition ${activeRoom === groupKey
-                                            ? 'bg-blue-600 text-white'
-                                            : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-                                            }`}>
-                                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow">
-                                            {g.name[0].toUpperCase()}
-                                        </div>
-                                        <div className="text-left flex-1 min-w-0">
-                                            <p className="text-sm font-medium truncate">{g.name}</p>
-                                            <p className="text-xs text-gray-500">{g.members?.length} members</p>
-                                        </div>
-                                        <UnreadBadge count={unreadCounts[groupKey]} />
-                                    </button>
-                                );
-                            })}
+                        {/* Discover Public Groups */}
+                        <PublicGroupsList
+                            onJoin={(g) => {
+                                setMyGroups([...myGroups, g]);
+                                handleRoomClick(`group_${g._id}`, 'group', null, g);
+                            }}
+                        />
                     </>
                 )}
             </div>
-
-            {/* Join Room Confirm Modal */}
-            {joinConfirm && (
-                <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
-                    <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-gray-700 text-center">
-                        <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold text-white">
-                            #
-                        </div>
-                        <h3 className="text-white font-bold text-lg mb-1">Join #{joinConfirm}?</h3>
-                        <p className="text-gray-400 text-sm mb-6">
-                            You are about to join <span className="text-white font-medium">#{joinConfirm}</span>. Others will see that you joined.
-                        </p>
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setJoinConfirm(null)}
-                                className="flex-1 py-2.5 rounded-xl bg-gray-700 text-white text-sm hover:bg-gray-600 transition font-medium"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => {
-                                    clearUnread(joinConfirm);
-                                    setActiveRoom(joinConfirm, 'public', null, null);
-                                    setJoinConfirm(null);
-                                    if (onClose) onClose();
-                                }}
-                                className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
-                            >
-                                Join Room
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

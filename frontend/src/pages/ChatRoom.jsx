@@ -38,6 +38,7 @@ export default function ChatRoom() {
     const [groupName, setGroupName] = useState('');
     const [groupDesc, setGroupDesc] = useState('');
     const [selectedMembers, setSelectedMembers] = useState([]);
+    const [isPublic, setIsPublic] = useState(true); // ← isPublic field
 
     const messagesEndRef = useRef(null);
     const hasActiveRoom = activeRoom && activeRoomType;
@@ -50,6 +51,15 @@ export default function ChatRoom() {
         return activeRoom;
     };
     const roomKey = getRoomKey();
+
+    // ── Single reset function used everywhere ──
+    const resetGroupModal = () => {
+        setGroupName('');
+        setGroupDesc('');
+        setSelectedMembers([]);
+        setIsPublic(true);       // ← always reset to Public
+        setShowCreateGroup(false);
+    };
 
     useEffect(() => { requestPermission(); }, []);
 
@@ -78,13 +88,11 @@ export default function ChatRoom() {
         };
     }, [user]);
 
-    // Join room
+    // Join room on change
     useEffect(() => {
         if (!activeRoom || !activeRoomType) return;
 
-        if (activeRoomType === 'public') {
-            socket.emit('join_room', { room: activeRoom, username: user.username });
-        } else if (activeRoomType === 'private' && activePeer) {
+        if (activeRoomType === 'private' && activePeer) {
             socket.emit('join_private', { myId: user.id, otherId: activePeer._id });
             api.get(`/api/messages/private/${activePeer._id}`)
                 .then(res => setMessages(roomKey, res.data))
@@ -108,21 +116,11 @@ export default function ChatRoom() {
                 if (document.hidden) incrementUnread(roomKey);
             }
         });
-        socket.on('user_joined', data =>
-            addMessage(roomKey, { system: true, text: data.message })
-        );
-        socket.on('reaction_updated', ({ messageId, reactions }) =>
-            updateReaction(roomKey, messageId, reactions)
-        );
-        socket.on('message_deleted', ({ messageId }) =>
-            markDeleted(roomKey, messageId)
-        );
-        socket.on('user_typing', ({ username, room }) => {
-            if (room === roomKey) setTypingUser(username);
-        });
-        socket.on('user_stop_typing', ({ room }) => {
-            if (room === roomKey) setTypingUser('');
-        });
+        socket.on('user_joined', data => addMessage(roomKey, { system: true, text: data.message }));
+        socket.on('reaction_updated', ({ messageId, reactions }) => updateReaction(roomKey, messageId, reactions));
+        socket.on('message_deleted', ({ messageId }) => markDeleted(roomKey, messageId));
+        socket.on('user_typing', ({ username, room }) => { if (room === roomKey) setTypingUser(username); });
+        socket.on('user_stop_typing', ({ room }) => { if (room === roomKey) setTypingUser(''); });
 
         return () => {
             socket.off('message_history');
@@ -139,10 +137,7 @@ export default function ChatRoom() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages[roomKey]]);
 
-    // Close sidebar on room select (mobile)
-    useEffect(() => {
-        setShowSidebar(false);
-    }, [activeRoom]);
+    useEffect(() => { setShowSidebar(false); }, [activeRoom]);
 
     const handleSearch = async () => {
         if (!searchQuery.trim()) return;
@@ -161,14 +156,12 @@ export default function ChatRoom() {
                 name: groupName,
                 description: groupDesc,
                 memberIds: selectedMembers,
+                isPublic: isPublic,   // ← send isPublic to backend
             });
             setMyGroups([...myGroups, res.data]);
-            setShowCreateGroup(false);
-            setGroupName('');
-            setGroupDesc('');
-            setSelectedMembers([]);
-            toast.success('Group created! 🎉');
+            toast.success(`${isPublic ? '🌐 Public' : '🔒 Private'} group created!`);
             setActiveRoom(`group_${res.data._id}`, 'group', null, res.data);
+            resetGroupModal(); // ← resets everything including isPublic
         } catch {
             toast.error('Failed to create group');
         }
@@ -197,15 +190,11 @@ export default function ChatRoom() {
 
     const roomTitle = activeRoomType === 'private'
         ? activePeer?.username
-        : activeRoomType === 'group'
-            ? activeGroup?.name
-            : `# ${activeRoom}`;
+        : activeGroup?.name;
 
     const roomSubtitle = activeRoomType === 'private'
         ? (activePeer?.isOnline ? '🟢 Online' : '⚫ Offline')
-        : activeRoomType === 'group'
-            ? `${activeGroup?.members?.length || 0} members`
-            : `${onlineUsers.length} online`;
+        : `${activeGroup?.members?.length || 0} members`;
 
     const grouped = groupMessagesByDate(messages[roomKey]);
 
@@ -237,7 +226,7 @@ export default function ChatRoom() {
 
                 {!hasActiveRoom ? (
                     <>
-                        {/* Mobile header on welcome */}
+                        {/* Mobile top bar on welcome screen */}
                         <div className="md:hidden bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center gap-3">
                             <button onClick={() => setShowSidebar(true)}
                                 className="text-gray-400 hover:text-white p-1">
@@ -274,7 +263,10 @@ export default function ChatRoom() {
                                 {activeRoomType === 'private' && activePeer && (
                                     <div className="relative">
                                         <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gray-600 to-gray-700 flex items-center justify-center text-white text-sm font-bold shadow">
-                                            {activePeer.username[0].toUpperCase()}
+                                            {activePeer.avatar
+                                                ? <img src={activePeer.avatar} className="w-full h-full rounded-full object-cover" alt="" />
+                                                : activePeer.username[0].toUpperCase()
+                                            }
                                         </div>
                                         <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-800 ${activePeer.isOnline ? 'bg-green-400' : 'bg-gray-600'}`}></span>
                                     </div>
@@ -284,13 +276,17 @@ export default function ChatRoom() {
                                         {activeGroup?.name?.[0]?.toUpperCase()}
                                     </div>
                                 )}
-                                {activeRoomType === 'public' && (
-                                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white text-sm font-bold shadow">
-                                        #
-                                    </div>
-                                )}
+
                                 <div>
-                                    <h2 className="text-white font-bold leading-tight text-sm md:text-base">{roomTitle}</h2>
+                                    <h2 className="text-white font-bold leading-tight text-sm md:text-base flex items-center gap-1.5">
+                                        {roomTitle}
+                                        {/* isPublic badge in header */}
+                                        {activeRoomType === 'group' && (
+                                            <span className="text-xs text-gray-400">
+                                                {activeGroup?.isPublic ? '🌐' : '🔒'}
+                                            </span>
+                                        )}
+                                    </h2>
                                     <p className="text-gray-400 text-xs">{roomSubtitle}</p>
                                 </div>
                             </div>
@@ -348,14 +344,12 @@ export default function ChatRoom() {
                             {(!messages[roomKey] || messages[roomKey].length === 0) && (
                                 <div className="flex flex-col items-center justify-center h-full text-center px-4">
                                     <div className="text-5xl mb-4">
-                                        {activeRoomType === 'private' ? '👤' : activeRoomType === 'group' ? '👥' : '💬'}
+                                        {activeRoomType === 'private' ? '👤' : '👥'}
                                     </div>
                                     <p className="text-white font-semibold text-lg">
                                         {activeRoomType === 'private'
                                             ? `Start chatting with ${activePeer?.username}`
-                                            : activeRoomType === 'group'
-                                                ? `Welcome to ${activeGroup?.name}`
-                                                : `Welcome to #${activeRoom}`}
+                                            : `Welcome to ${activeGroup?.name}`}
                                     </p>
                                     <p className="text-gray-500 text-sm mt-2">Be the first to send a message!</p>
                                 </div>
@@ -397,33 +391,36 @@ export default function ChatRoom() {
                 )}
             </div>
 
-            {/* ── Create Group Modal — Centered fullscreen ── */}
+            {/* ── Create Group Modal — Centered with blur backdrop ── */}
             {showCreateGroup && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center p-4"
                     style={{ backdropFilter: 'blur(4px)', backgroundColor: 'rgba(0,0,0,0.65)' }}
-                    onClick={() => setShowCreateGroup(false)}
+                    onClick={resetGroupModal}
                 >
                     <div
-                        className="bg-gray-800 rounded-2xl shadow-2xl border border-gray-700 w-full max-w-md"
+                        className="bg-gray-800 rounded-2xl shadow-2xl border border-gray-700 w-full max-w-md flex flex-col"
+                        style={{ maxHeight: '90vh' }}
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Header */}
-                        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-700">
+                        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-700 flex-shrink-0">
                             <div>
                                 <h3 className="text-white font-bold text-lg">Create New Group</h3>
                                 <p className="text-gray-500 text-sm">Add members and start chatting</p>
                             </div>
                             <button
-                                onClick={() => setShowCreateGroup(false)}
+                                onClick={resetGroupModal}
                                 className="w-8 h-8 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center text-gray-400 hover:text-white transition"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        {/* Body */}
-                        <div className="px-6 py-4 space-y-4">
+                        {/* Body — scrollable */}
+                        <div className="px-6 py-4 space-y-4 overflow-y-auto flex-1">
+
+                            {/* Group Name */}
                             <div>
                                 <label className="text-gray-400 text-xs font-semibold uppercase mb-1.5 block">
                                     Group Name *
@@ -437,6 +434,7 @@ export default function ChatRoom() {
                                 />
                             </div>
 
+                            {/* Description */}
                             <div>
                                 <label className="text-gray-400 text-xs font-semibold uppercase mb-1.5 block">
                                     Description <span className="text-gray-600 normal-case">(optional)</span>
@@ -450,6 +448,40 @@ export default function ChatRoom() {
                                 />
                             </div>
 
+                            {/* ── isPublic Toggle ── */}
+                            <div>
+                                <label className="text-gray-400 text-xs font-semibold uppercase mb-1.5 block">
+                                    Group Type
+                                </label>
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => setIsPublic(true)}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-medium transition ${isPublic
+                                            ? 'bg-blue-600 border-blue-500 text-white shadow-lg'
+                                            : 'bg-gray-700 border-gray-600 text-gray-400 hover:text-white'
+                                            }`}
+                                    >
+                                        <span>🌐</span> Public
+                                    </button>
+                                    <button
+                                        onClick={() => setIsPublic(false)}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-medium transition ${!isPublic
+                                            ? 'bg-purple-600 border-purple-500 text-white shadow-lg'
+                                            : 'bg-gray-700 border-gray-600 text-gray-400 hover:text-white'
+                                            }`}
+                                    >
+                                        <span>🔒</span> Private
+                                    </button>
+                                </div>
+                                <p className="text-gray-600 text-xs mt-1.5">
+                                    {isPublic
+                                        ? '🌐 Anyone can find and join this group'
+                                        : '🔒 Only invited members can join — not discoverable'
+                                    }
+                                </p>
+                            </div>
+
+                            {/* Add Members */}
                             <div>
                                 <label className="text-gray-400 text-xs font-semibold uppercase mb-1.5 block">
                                     Add Members
@@ -488,11 +520,11 @@ export default function ChatRoom() {
                                             <div className="flex-1">
                                                 <p className="text-white text-sm font-medium">{u.username}</p>
                                                 <p className={`text-xs ${u.isOnline ? 'text-green-400' : 'text-gray-500'}`}>
-                                                    {u.isOnline ? 'Online' : 'Offline'}
+                                                    {u.isOnline ? '🟢 Online' : '⚫ Offline'}
                                                 </p>
                                             </div>
                                             {selectedMembers.includes(u._id) && (
-                                                <span className="text-blue-400 text-sm">✓</span>
+                                                <span className="text-blue-400 text-sm font-bold">✓</span>
                                             )}
                                         </label>
                                     ))}
@@ -501,14 +533,9 @@ export default function ChatRoom() {
                         </div>
 
                         {/* Footer */}
-                        <div className="px-6 pb-6 flex gap-3">
+                        <div className="px-6 pb-6 pt-3 flex gap-3 flex-shrink-0 border-t border-gray-700">
                             <button
-                                onClick={() => {
-                                    setShowCreateGroup(false);
-                                    setGroupName('');
-                                    setGroupDesc('');
-                                    setSelectedMembers([]);
-                                }}
+                                onClick={resetGroupModal}
                                 className="flex-1 py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-white text-sm font-medium transition"
                             >
                                 Cancel
@@ -516,9 +543,12 @@ export default function ChatRoom() {
                             <button
                                 onClick={createGroup}
                                 disabled={!groupName.trim()}
-                                className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold transition shadow-lg"
+                                className={`flex-1 py-3 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold transition shadow-lg ${isPublic
+                                    ? 'bg-blue-600 hover:bg-blue-700'
+                                    : 'bg-purple-600 hover:bg-purple-700'
+                                    }`}
                             >
-                                Create Group 🚀
+                                Create {isPublic ? '🌐 Public' : '🔒 Private'}
                             </button>
                         </div>
                     </div>

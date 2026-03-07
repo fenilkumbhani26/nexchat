@@ -1,6 +1,6 @@
 import { io } from 'socket.io-client';
 
-const socket = io(import.meta.env.VITE_SERVER_URL || 'https://q6zrjj16-5000.uks1.devtunnels.ms', {
+const socket = io(import.meta.env.VITE_SERVER_URL || 'http://localhost:5000', {
     autoConnect: false,
     reconnection: true,
     reconnectionAttempts: 5,

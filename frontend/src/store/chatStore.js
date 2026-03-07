@@ -19,7 +19,6 @@ const useChatStore = create((set, get) => ({
     })),
 
     // Active chat
-    activeRoom: null,
     activeRoomType: null, // public | private | group
     activePeer: null,     // for private chat
     activeGroup: null,     // for group chat

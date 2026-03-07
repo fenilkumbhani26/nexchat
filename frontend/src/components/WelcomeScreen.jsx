@@ -1,6 +1,7 @@
 export default function WelcomeScreen({ username }) {
     const tips = [
-        "Click any room on the left to start chatting",
+        "Go to People tab to start a private conversation",
+        "Create a group from the Groups tab and add members",
         "Go to People tab to start a private conversation",
         "Create a group from the Groups tab",
         "Hover over a message to react or reply",
