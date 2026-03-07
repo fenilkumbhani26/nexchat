@@ -7,22 +7,19 @@ import toast from 'react-hot-toast';
 
 const PUBLIC_ROOMS = ['General', 'Technology', 'Random', 'Sports', 'Music'];
 
-export default function Sidebar() {
+export default function Sidebar({ onClose }) {
     const { user, logout } = useAuth();
     const {
         activeRoom, setActiveRoom,
         onlineUsers, allUsers, myGroups,
         setAllUsers, setMyGroups, setPublicGroups,
         setShowProfile, unreadCounts, clearUnread,
+        setShowCreateGroup,
     } = useChatStore();
 
     const [tab, setTab] = useState('rooms');
     const [search, setSearch] = useState('');
-    const [showNewGroup, setShowNewGroup] = useState(false);
-    const [groupName, setGroupName] = useState('');
-    const [groupDesc, setGroupDesc] = useState('');
-    const [selectedMembers, setSelectedMembers] = useState([]);
-    const [joinConfirm, setJoinConfirm] = useState(null); // room name
+    const [joinConfirm, setJoinConfirm] = useState(null);
 
     useEffect(() => {
         fetchUsers();
@@ -47,26 +44,6 @@ export default function Sidebar() {
         } catch { }
     };
 
-    const createGroup = async () => {
-        if (!groupName.trim()) return toast.error('Group name required');
-        try {
-            const res = await api.post('/api/groups/create', {
-                name: groupName,
-                description: groupDesc,
-                memberIds: selectedMembers,
-            });
-            setMyGroups([...myGroups, res.data]);
-            setShowNewGroup(false);
-            setGroupName('');
-            setGroupDesc('');
-            setSelectedMembers([]);
-            toast.success('Group created!');
-            setActiveRoom(`group_${res.data._id}`, 'group', null, res.data);
-        } catch {
-            toast.error('Failed to create group');
-        }
-    };
-
     const handleRoomClick = (room, type, peer, group) => {
         const key = type === 'private' && peer
             ? [user.id, peer._id].sort().join('_')
@@ -74,18 +51,16 @@ export default function Sidebar() {
                 ? `group_${group._id}`
                 : room;
 
-        // If switching to a NEW public room — show confirm
         if (type === 'public' && activeRoom !== room) {
             setJoinConfirm(room);
             return;
         }
 
-        if (type === 'public' && activeRoom === room) {
-            return; // Already in this room
-        }
+        if (type === 'public' && activeRoom === room) return;
 
         clearUnread(key);
         setActiveRoom(room, type, peer, group);
+        if (onClose) onClose();
     };
 
     const filteredUsers = allUsers.filter(u =>
@@ -95,11 +70,19 @@ export default function Sidebar() {
     const getPrivateRoom = (otherId) => [user.id, otherId].sort().join('_');
 
     return (
-        <div className="w-72 bg-gray-900 flex flex-col h-full border-r border-gray-800 flex-shrink-0">
+        <div className="w-72 bg-gray-900 flex flex-col h-full border-r border-gray-800 flex-shrink-0 relative">
+
+            {/* Mobile close button */}
+            <button
+                onClick={onClose}
+                className="md:hidden text-gray-500 hover:text-white p-1.5 rounded-lg hover:bg-gray-700 transition absolute top-3 right-3 z-10"
+            >
+                ✕
+            </button>
 
             {/* Header */}
             <div className="p-4 border-b border-gray-800">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between pr-6 md:pr-0">
                     <div className="flex items-center gap-3 cursor-pointer" onClick={() => setShowProfile(user)}>
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-lg">
                             {user.avatar
@@ -117,7 +100,7 @@ export default function Sidebar() {
                     </div>
                     <button
                         onClick={logout}
-                        className="text-gray-500 hover:text-red-400 text-xs transition px-2 py-1 rounded-lg hover:bg-gray-800"
+                        className="hidden md:block text-gray-500 hover:text-red-400 text-xs transition px-2 py-1 rounded-lg hover:bg-gray-800"
                     >
                         Logout
                     </button>
@@ -159,7 +142,7 @@ export default function Sidebar() {
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-3 space-y-0.5 scrollbar-hide">
 
-                {/* ── Rooms Tab ── */}
+                {/* Rooms Tab */}
                 {tab === 'rooms' && (
                     <>
                         <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 py-2">
@@ -179,7 +162,7 @@ export default function Sidebar() {
                                 </button>
                             </div>
                         ))}
-                        {/* Online Users */}
+
                         {onlineUsers.length > 0 && (
                             <>
                                 <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 pt-4 pb-2">
@@ -196,7 +179,7 @@ export default function Sidebar() {
                     </>
                 )}
 
-                {/* ── People Tab ── */}
+                {/* People Tab */}
                 {tab === 'people' && (
                     <>
                         <p className="text-gray-600 text-xs font-semibold uppercase tracking-wider px-3 py-2">
@@ -221,8 +204,7 @@ export default function Sidebar() {
                                                 : u.username[0].toUpperCase()
                                             }
                                         </div>
-                                        <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-900 ${u.isOnline ? 'bg-green-400' : 'bg-gray-600'
-                                            }`}></span>
+                                        <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-gray-900 ${u.isOnline ? 'bg-green-400' : 'bg-gray-600'}`}></span>
                                     </div>
                                     <div className="text-left flex-1 min-w-0">
                                         <p className="text-sm font-medium truncate">{u.username}</p>
@@ -237,11 +219,11 @@ export default function Sidebar() {
                     </>
                 )}
 
-                {/* ── Groups Tab ── */}
+                {/* Groups Tab */}
                 {tab === 'groups' && (
                     <>
                         <button
-                            onClick={() => setShowNewGroup(true)}
+                            onClick={() => setShowCreateGroup(true)}
                             className="w-full flex items-center gap-2 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-xl text-white text-sm font-semibold transition mb-3 shadow-lg"
                         >
                             <span className="text-lg leading-none">+</span>
@@ -282,67 +264,16 @@ export default function Sidebar() {
                 )}
             </div>
 
-            {/* Create Group Modal */}
-            {showNewGroup && (
-                <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
-                    <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-700">
-                        <h3 className="text-white font-bold text-lg mb-1">Create Group</h3>
-                        <p className="text-gray-500 text-sm mb-4">Add members and start chatting</p>
-
-                        <input type="text" placeholder="Group name *"
-                            value={groupName} onChange={e => setGroupName(e.target.value)}
-                            className="w-full bg-gray-700 text-white rounded-xl px-4 py-3 mb-3 outline-none text-sm placeholder-gray-500 border border-gray-600 focus:border-blue-500"
-                        />
-                        <input type="text" placeholder="Description (optional)"
-                            value={groupDesc} onChange={e => setGroupDesc(e.target.value)}
-                            className="w-full bg-gray-700 text-white rounded-xl px-4 py-3 mb-4 outline-none text-sm placeholder-gray-500 border border-gray-600 focus:border-blue-500"
-                        />
-
-                        <p className="text-gray-400 text-xs font-semibold uppercase mb-2">Add Members</p>
-                        <div className="max-h-40 overflow-y-auto space-y-1 mb-5 bg-gray-750 rounded-xl">
-                            {allUsers.map(u => (
-                                <label key={u._id}
-                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-700 cursor-pointer transition">
-                                    <input type="checkbox"
-                                        checked={selectedMembers.includes(u._id)}
-                                        onChange={e => {
-                                            if (e.target.checked) setSelectedMembers([...selectedMembers, u._id]);
-                                            else setSelectedMembers(selectedMembers.filter(id => id !== u._id));
-                                        }}
-                                        className="accent-blue-500 w-4 h-4"
-                                    />
-                                    <div className="w-7 h-7 rounded-full bg-gray-600 flex items-center justify-center text-white text-xs font-bold">
-                                        {u.username[0].toUpperCase()}
-                                    </div>
-                                    <span className="text-white text-sm">{u.username}</span>
-                                </label>
-                            ))}
-                        </div>
-
-                        <div className="flex gap-3">
-                            <button onClick={() => { setShowNewGroup(false); setGroupName(''); setGroupDesc(''); setSelectedMembers([]); }}
-                                className="flex-1 py-2.5 rounded-xl bg-gray-700 text-white text-sm hover:bg-gray-600 transition font-medium">
-                                Cancel
-                            </button>
-                            <button onClick={createGroup}
-                                className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition shadow-lg">
-                                Create Group
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Room Join Confirm — WhatsApp style */}
+            {/* Join Room Confirm Modal */}
             {joinConfirm && (
                 <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
                     <div className="bg-gray-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-gray-700 text-center">
-                        <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold text-white">
                             #
                         </div>
                         <h3 className="text-white font-bold text-lg mb-1">Join #{joinConfirm}?</h3>
                         <p className="text-gray-400 text-sm mb-6">
-                            You are about to join the <span className="text-white font-medium">#{joinConfirm}</span> room. Others will see that you joined.
+                            You are about to join <span className="text-white font-medium">#{joinConfirm}</span>. Others will see that you joined.
                         </p>
                         <div className="flex gap-3">
                             <button
@@ -356,6 +287,7 @@ export default function Sidebar() {
                                     clearUnread(joinConfirm);
                                     setActiveRoom(joinConfirm, 'public', null, null);
                                     setJoinConfirm(null);
+                                    if (onClose) onClose();
                                 }}
                                 className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
                             >

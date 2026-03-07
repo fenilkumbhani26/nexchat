@@ -88,6 +88,9 @@ const useChatStore = create((set, get) => ({
     toggleSearch: () => set(s => ({ showSearch: !s.showSearch })),
     setShowProfile: (u) => set({ showProfile: u }),
     setShowEmojiPicker: (id) => set({ showEmojiPicker: id }),
+
+    showCreateGroup: false,
+    setShowCreateGroup: (val) => set({ showCreateGroup: val }),
 }));
 
 export default useChatStore;
