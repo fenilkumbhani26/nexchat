@@ -63,10 +63,8 @@ app.get('/api', (req, res) => res.json({ message: 'Nexchat API', version: '1.0' 
 
 // Serve frontend in production
 if (isProd) {
-    app.use(express.static(path.join(__dirname, '../frontend/dist')));
     app.use((req, res, next) => {
         if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
-        res.sendFile(path.join(__dirname, '../frontend/dist/index.html'));
     });
 }
 
