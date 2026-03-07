@@ -160,12 +160,27 @@ router.post('/:id/remove-member', authMiddleware, async (req, res) => {
 router.put('/:id/description', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
-        const member = group.members.find(m => m.user.toString() === req.user.userId);
-        if (!member || member.role !== 'admin')
-            return res.status(403).json({ message: 'Admin only' });
+        // Any member can update description
+        const isMember = group.members.some(m => m.user.toString() === req.user.userId);
+        if (!isMember) return res.status(403).json({ message: 'Not a member' });
         group.description = req.body.description;
         await group.save();
         res.json({ message: 'Updated' });
+    } catch {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Update group icon — admin only
+router.put('/:id/icon', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        // Any member can update avatar (remove admin check)
+        const isMember = group.members.some(m => m.user.toString() === req.user.userId);
+        if (!isMember) return res.status(403).json({ message: 'Not a member' });
+        group.avatar = req.body.iconUrl;
+        await group.save();
+        res.json({ message: 'Avatar updated' });
     } catch {
         res.status(500).json({ message: 'Server error' });
     }

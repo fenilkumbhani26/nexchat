@@ -218,8 +218,11 @@ export default function Sidebar({ onClose }) {
                                                     ? 'bg-blue-600 text-white'
                                                     : 'text-gray-400 hover:bg-gray-800 hover:text-white'
                                                     }`}>
-                                                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow">
-                                                    {g.name[0].toUpperCase()}
+                                                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow overflow-hidden">
+                                                    {g.avatar
+                                                        ? <img src={g.avatar} className="w-full h-full object-cover" alt="" />
+                                                        : g.name[0].toUpperCase()
+                                                    }
                                                 </div>
                                                 <div className="text-left flex-1 min-w-0">
                                                     <p className="text-sm font-medium truncate flex items-center gap-1">

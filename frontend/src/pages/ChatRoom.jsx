@@ -10,6 +10,7 @@ import MessageBubble from '../components/MessageBubble';
 import ChatInput from '../components/ChatInput';
 import WelcomeScreen from '../components/WelcomeScreen';
 import GroupInfoPanel from '../components/GroupInfoPanel';
+import SearchPanel from '../components/SearchPanel';
 import { useNotification } from '../hooks/useNotification';
 import { format, isToday, isYesterday } from 'date-fns';
 
@@ -32,7 +33,6 @@ export default function ChatRoom() {
 
     const { playSound, showBrowserNotification, requestPermission } = useNotification();
     const [typingUser, setTypingUser] = useState('');
-    const [isConnected, setIsConnected] = useState(false);
     const [showSidebar, setShowSidebar] = useState(false);
 
     // Create group state
@@ -68,13 +68,6 @@ export default function ChatRoom() {
     // Connect socket
     useEffect(() => {
         if (!socket.connected) socket.connect();
-        socket.on('connect', () => {
-            setIsConnected(true);
-            // Re-fetch fresh data on reconnect
-            useChatStore.getState().setMyGroups([]);
-            useChatStore.getState().setAllUsers([]);
-        });
-        socket.on('disconnect', () => setIsConnected(false));
         socket.on('connect_error', (err) => {
             if (err.message === 'unauthorized') {
                 localStorage.removeItem('token');
@@ -202,9 +195,25 @@ export default function ChatRoom() {
         ? activePeer?.username
         : activeGroup?.name;
 
+    const groupMemberNames = activeRoomType === 'group' && activeGroup?.members
+        ? activeGroup.members
+            .map(m => {
+                const memberId = m.user?._id || m.user;
+                const username = m.user && typeof m.user === 'object'
+                    ? m.user.username
+                    : allUsers.find(u => u._id === memberId)?.username || '';
+                // Current user → "You"
+                if (memberId === user.id || memberId?.toString() === user.id)
+                    return 'You';
+                return username.charAt(0).toUpperCase() + username.slice(1);
+            })
+            .filter(Boolean)
+            .join(', ')
+        : '';
+
     const roomSubtitle = activeRoomType === 'private'
         ? (activePeer?.isOnline ? '🟢 Online' : '⚫ Offline')
-        : `${activeGroup?.members?.length || 0} members`;
+        : groupMemberNames || `${activeGroup?.members?.length || 0} members`;
 
     const grouped = groupMessagesByDate(messages[roomKey]);
 
@@ -232,8 +241,9 @@ export default function ChatRoom() {
             </div>
 
             {/* Main Area */}
-            <div className="flex-1 flex flex-col min-w-0">
-
+            {/* Main Area */}
+            <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ${(showGroupInfo || showSearch) ? 'mr-80' : ''
+                }`}>
                 {!hasActiveRoom ? (
                     <>
                         {/* Mobile top bar on welcome screen */}
@@ -259,7 +269,10 @@ export default function ChatRoom() {
                     <>
                         {/* Header */}
                         <div className="bg-gray-800 border-b border-gray-700 px-4 md:px-6 py-3 flex items-center justify-between flex-shrink-0">
-                            <div className="flex items-center gap-3">
+                            <div
+                                className={`flex items-center gap-3 flex-1 min-w-0 ${activeRoomType === 'group' ? 'cursor-pointer' : ''}`}
+                                onClick={() => activeRoomType === 'group' && setShowGroupInfo(v => !v)}
+                            >
                                 {/* Mobile hamburger */}
                                 <button
                                     onClick={() => setShowSidebar(true)}
@@ -284,85 +297,35 @@ export default function ChatRoom() {
                                 {activeRoomType === 'group' && (
                                     <div
                                         className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-sm font-bold shadow cursor-pointer hover:opacity-80 transition"
-                                        onClick={() => setShowGroupInfo(v => !v)}
                                     >
                                         {activeGroup?.name?.[0]?.toUpperCase()}
                                     </div>
                                 )}
 
                                 <div
-                                    className={activeRoomType === 'group' ? 'cursor-pointer hover:opacity-80 transition' : ''}
+                                    className={`flex items-center gap-3 ${activeRoomType === 'group' ? 'cursor-pointer' : ''}`}
                                     onClick={() => activeRoomType === 'group' && setShowGroupInfo(v => !v)}
                                 >
-                                    <h2 className="text-white font-bold leading-tight text-sm md:text-base flex items-center gap-1.5">
-                                        {roomTitle}
-                                        {activeRoomType === 'group' && (
-                                            <span className="text-xs text-gray-400">
-                                                {activeGroup?.isPublic ? '🌐' : '🔒'}
-                                            </span>
-                                        )}
-                                    </h2>
-                                    <p className="text-gray-400 text-xs">{roomSubtitle}</p>
+                                    <div>
+                                        <h2 className="text-white font-bold leading-tight text-sm md:text-base flex items-center gap-1.5">
+                                            {roomTitle}
+
+                                        </h2>
+                                        <p className="text-gray-400 text-xs max-w-xs truncate">{roomSubtitle}</p>
+                                    </div>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-1 md:gap-2">
-                                <div className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></span>
-                                    <span className="hidden md:inline">{isConnected ? 'Connected' : 'Reconnecting...'}</span>
-                                </div>
-                                {/* Group Info button — only for groups */}
-                                {activeRoomType === 'group' && (
-                                    <button
-                                        onClick={() => setShowGroupInfo(v => !v)}
-                                        className={`p-2 rounded-lg transition text-sm ${showGroupInfo ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
-                                        title="Group Info"
-                                    >
-                                        👥
-                                    </button>
-                                )}
-                                <button onClick={toggleSearch}
-                                    className={`p-2 rounded-lg transition text-sm ${showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>
+                                <button
+                                    onClick={toggleSearch}
+                                    className={`p-2 rounded-lg transition text-sm ${showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
+                                    title="Search messages"
+                                >
                                     🔍
                                 </button>
                             </div>
                         </div>
-
-                        {/* Search Bar */}
-                        {showSearch && (
-                            <div className="bg-gray-800 border-b border-gray-700 px-4 md:px-6 py-3 flex gap-2 flex-shrink-0">
-                                <input
-                                    type="text"
-                                    placeholder="Search messages..."
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                                    className="flex-1 bg-gray-700 text-white rounded-xl px-4 py-2 text-sm outline-none placeholder-gray-500 border border-gray-600 focus:border-blue-500"
-                                />
-                                <button onClick={handleSearch}
-                                    className="bg-blue-600 text-white px-3 md:px-4 py-2 rounded-xl text-sm hover:bg-blue-700 transition font-medium">
-                                    Search
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Search Results */}
-                        {showSearch && searchResults.length > 0 && (
-                            <div className="bg-gray-800 border-b border-gray-700 px-4 md:px-6 py-3 max-h-48 overflow-y-auto flex-shrink-0">
-                                <p className="text-gray-500 text-xs mb-2 font-semibold">
-                                    {searchResults.length} result{searchResults.length !== 1 ? 's' : ''}
-                                </p>
-                                {searchResults.map(msg => (
-                                    <div key={msg._id} className="py-2 border-b border-gray-700 last:border-0">
-                                        <p className="text-blue-400 text-xs font-semibold">{msg.senderName}</p>
-                                        <p className="text-gray-300 text-sm mt-0.5">{msg.text}</p>
-                                        <p className="text-gray-600 text-xs mt-0.5">
-                                            {msg.createdAt ? format(new Date(msg.createdAt), 'MMM d, hh:mm a') : ''}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
 
                         {/* Messages */}
                         <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 space-y-1 scrollbar-hide">
@@ -585,6 +548,18 @@ export default function ChatRoom() {
                 <GroupInfoPanel
                     group={activeGroup}
                     onClose={() => setShowGroupInfo(false)}
+                    onSearchOpen={() => {
+                        setShowGroupInfo(false);
+                        toggleSearch();
+                    }}
+                />
+            )}
+
+            {/* Search Panel — WhatsApp style */}
+            {showSearch && hasActiveRoom && (
+                <SearchPanel
+                    roomKey={roomKey}
+                    onClose={toggleSearch}
                 />
             )}
 
