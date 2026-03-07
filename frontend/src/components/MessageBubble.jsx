@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
 import useChatStore from '../store/chatStore';
 import { useAuth } from '../context/AuthContext';
@@ -10,7 +10,21 @@ export default function MessageBubble({ msg, roomKey }) {
     const { user } = useAuth();
     const { setReplyTo, showEmojiPicker, setShowEmojiPicker } = useChatStore();
     const [showActions, setShowActions] = useState(false);
+    const pickerRef = useRef(null);
     const isOwn = msg.senderName === user.username;
+
+    // Close picker on outside click
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (pickerRef.current && !pickerRef.current.contains(e.target)) {
+                setShowEmojiPicker(null);
+            }
+        };
+        if (showEmojiPicker === msg._id) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showEmojiPicker, msg._id]);
 
     const handleReaction = (emojiData) => {
         socket.emit('add_reaction', {
@@ -70,13 +84,12 @@ export default function MessageBubble({ msg, roomKey }) {
                     </div>
                 )}
 
-                {/* Bubble */}
+                {/* Bubble + actions wrapper — relative for emoji picker */}
                 <div className="relative">
                     <div className={`px-4 py-2 rounded-2xl text-sm ${isOwn
                         ? 'bg-blue-600 text-white rounded-br-sm'
                         : 'bg-gray-700 text-gray-100 rounded-bl-sm'
                         }`}>
-
                         {/* Image */}
                         {msg.fileType === 'image' && (
                             <img
@@ -109,38 +122,48 @@ export default function MessageBubble({ msg, roomKey }) {
                         <div className={`absolute top-0 ${isOwn ? 'right-full mr-2' : 'left-full ml-2'} flex items-center gap-1 bg-gray-800 rounded-lg px-2 py-1 shadow-lg z-10`}>
                             <button
                                 onClick={() => setReplyTo(msg)}
-                                className="text-gray-400 hover:text-white text-xs p-1 transition"
+                                className="text-gray-400 hover:text-white p-1 transition"
                                 title="Reply"
-                            ><Reply className="w-4 h-4" /></button>
+                            >
+                                <Reply className="w-4 h-4" />
+                            </button>
                             <button
                                 onClick={() => setShowEmojiPicker(showEmojiPicker === msg._id ? null : msg._id)}
-                                className="text-gray-400 hover:text-white text-xs p-1 transition"
+                                className="text-gray-400 hover:text-white p-1 transition"
                                 title="React"
-                            ><Smile className="w-4 h-4" /></button>
+                            >
+                                <Smile className="w-4 h-4" />
+                            </button>
                             {isOwn && (
                                 <button
                                     onClick={handleDelete}
-                                    className="text-red-400 hover:text-red-300 text-xs p-1 transition"
+                                    className="text-red-400 hover:text-red-300 p-1 transition"
                                     title="Delete"
-                                ><Trash2 className="w-4 h-4" /></button>
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
                             )}
                         </div>
                     )}
-                </div>
 
-                {/* Emoji Picker */}
-                {showEmojiPicker === msg._id && (
-                    <div className={`absolute z-50 ${isOwn ? 'right-0' : 'left-0'} mt-1`}>
-                        <EmojiPicker
-                            onEmojiClick={handleReaction}
-                            height={350}
-                            width={300}
-                            theme="dark"
-                            searchDisabled
-                            skinTonesDisabled
-                        />
-                    </div>
-                )}
+                    {/* Emoji Picker — fixed position to avoid overflow */}
+                    {showEmojiPicker === msg._id && (
+                        <div
+                            ref={pickerRef}
+                            className={`fixed z-50 bottom-24 ${isOwn ? 'right-4' : 'left-80'}`}
+                            style={{ filter: 'drop-shadow(0 10px 30px rgba(0,0,0,0.5))' }}
+                        >
+                            <EmojiPicker
+                                onEmojiClick={handleReaction}
+                                height={380}
+                                width={300}
+                                theme="dark"
+                                searchDisabled={false}
+                                skinTonesDisabled
+                            />
+                        </div>
+                    )}
+                </div>
 
                 {/* Reactions */}
                 {msg.reactions?.length > 0 && (
@@ -162,7 +185,6 @@ export default function MessageBubble({ msg, roomKey }) {
                 <span className="text-xs text-gray-500 mt-1 px-1">
                     {msg.createdAt ? format(new Date(msg.createdAt), 'hh:mm a') : ''}
                 </span>
-
             </div>
         </div>
     );
