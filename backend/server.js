@@ -35,6 +35,7 @@ const rateLimit = require('express-rate-limit');
 app.use(helmet({ contentSecurityPolicy: false })); // CSP can block inline scripts; disable for SPA
 app.use(cors({ origin: clientUrl || true, credentials: true }));
 app.use(express.json({ limit: '10kb' }));
+app.use(express.static(path.join(__dirname, "public")));
 
 // Rate limiting
 app.use('/api/auth', rateLimit({
@@ -60,6 +61,9 @@ app.use('/api/users', userRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/messages', messageRoutes);
 app.get('/api', (req, res) => res.json({ message: 'Nexchat API', version: '1.0' }));
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public/index.html"));
+});
 
 // Serve frontend in production
 if (isProd) {
