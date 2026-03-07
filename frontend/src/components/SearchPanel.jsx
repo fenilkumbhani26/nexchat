@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import api from '../api';
 import { format, isToday, isYesterday } from 'date-fns';
+import { Calendar, ChevronLeft, Search, X } from 'lucide-react';
 
 export default function SearchPanel({ roomKey, onClose }) {
     const [query, setQuery] = useState('');
@@ -64,9 +65,7 @@ export default function SearchPanel({ roomKey, onClose }) {
                     <div className="flex items-center gap-3 px-3 py-3">
                         <button onClick={onClose}
                             className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-gray-700 transition flex-shrink-0">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                            </svg>
+                            <ChevronLeft className="w-5 h-5" />
                         </button>
                         <h2 className="text-white font-semibold text-base">Search messages</h2>
                     </div>
@@ -75,12 +74,8 @@ export default function SearchPanel({ roomKey, onClose }) {
                     <div className="px-3 pb-3">
                         <div className="flex items-center gap-2 bg-gray-700 rounded-xl px-3 py-2.5">
                             {/* Calendar icon (like WhatsApp) */}
-                            <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                            <Calendar className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                            <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
                             <input
                                 ref={inputRef}
                                 type="text"
@@ -92,9 +87,7 @@ export default function SearchPanel({ roomKey, onClose }) {
                             {query && (
                                 <button onClick={() => { setQuery(''); setResults([]); }}
                                     className="text-gray-500 hover:text-gray-300 transition flex-shrink-0">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
+                                    <X className="w-4 h-4" />
                                 </button>
                             )}
                         </div>
@@ -111,7 +104,7 @@ export default function SearchPanel({ roomKey, onClose }) {
 
                     {!loading && query && results.length === 0 && (
                         <div className="flex flex-col items-center justify-center h-48 text-center px-4">
-                            <p className="text-4xl mb-3">🔍</p>
+                            <p className="text-4xl mb-3" style={{ color: '#6b7280' }}><Search className="w-4 h-4" /></p>
                             <p className="text-gray-400 text-sm font-medium">No results found</p>
                             <p className="text-gray-600 text-xs mt-1">Try a different search term</p>
                         </div>

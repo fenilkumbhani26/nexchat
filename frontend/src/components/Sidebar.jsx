@@ -5,6 +5,7 @@ import UnreadBadge from './UnreadBadge';
 import PublicGroupsList from './PublicGroupsList';
 import api from '../api';
 import socket from '../socket';
+import { Search, Plus } from 'lucide-react';
 
 export default function Sidebar({ onClose }) {
     const { user, logout } = useAuth();
@@ -126,7 +127,7 @@ export default function Sidebar({ onClose }) {
             {/* Search */}
             <div className="p-3">
                 <div className="flex items-center gap-2 bg-gray-800 rounded-lg px-3 py-2">
-                    <span className="text-gray-500 text-sm">🔍</span>
+                    <span className="text-gray-500 text-sm"><Search className="w-4 h-4" /></span>
                     <input
                         type="text"
                         placeholder="Search..."
@@ -191,7 +192,7 @@ export default function Sidebar({ onClose }) {
                             onClick={() => setShowCreateGroup(true)}
                             className="w-full flex items-center gap-2 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 rounded-xl text-white text-sm font-semibold transition mb-3 shadow-lg"
                         >
-                            <span className="text-lg leading-none">+</span>
+                            <span className="text-lg leading-none"><Plus className="w-4 h-4" /></span>
                             New Group
                         </button>
 

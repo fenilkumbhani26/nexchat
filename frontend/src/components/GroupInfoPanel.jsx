@@ -4,6 +4,7 @@ import useChatStore from '../store/chatStore';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import { X, Camera, Pencil, LogOut, UserPlus, Search, Trash2 } from 'lucide-react';
 
 export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
     const { user } = useAuth();
@@ -169,9 +170,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                 <div className="bg-gray-800 px-4 py-3 flex items-center gap-3 border-b border-gray-700 flex-shrink-0">
                     <button onClick={onClose}
                         className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-gray-700 transition">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <X className="w-5 h-5" />
                     </button>
                     <h2 className="text-white font-semibold text-base">Group info</h2>
                 </div>
@@ -201,10 +200,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                                     <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin opacity-0 group-hover:opacity-100" />
                                 ) : (
                                     <>
-                                        <svg className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        </svg>
+                                        <Camera className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                                         <span className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity leading-tight text-center">
                                             Change<br />group icon
                                         </span>
@@ -249,9 +245,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                                         : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-gray-600'
                                     }`}
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                                </svg>
+                                <UserPlus className="w-5 h-5" />
                                 <span className="text-xs font-medium">Add</span>
                             </button>
 
@@ -260,9 +254,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                                 onClick={onSearchOpen}
                                 className="flex-1 flex flex-col items-center gap-1.5 py-3 rounded-xl bg-gray-800 border border-gray-700 text-gray-300 hover:border-green-500 hover:text-green-400 transition"
                             >
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                </svg>
+                                <Search className="w-5 h-5" />
                                 <span className="text-xs font-medium">Search</span>
                             </button>
                         </div>
@@ -348,9 +340,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                                 {/* Pencil — show for ALL members, not just admin */}
                                 <button onClick={() => setEditingDesc(true)}
                                     className="text-gray-500 hover:text-gray-300 p-1 rounded transition flex-shrink-0">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
+                                    <Pencil className="w-4 h-4" />
                                 </button>
                             </div>
                         )}
@@ -401,7 +391,7 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                                                 onClick={() => removeMember(m._id)}
                                                 className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full bg-red-500 bg-opacity-20 hover:bg-opacity-40 text-red-400 flex items-center justify-center text-xs transition"
                                             >
-                                                ✕
+                                                <X className="w-5 h-5" />
                                             </button>
                                         )}
                                     </div>
@@ -416,17 +406,13 @@ export default function GroupInfoPanel({ group, onClose, onSearchOpen }) {
                     {!isAdmin ? (
                         <button onClick={leaveGroup} disabled={leaving}
                             className="w-full flex items-center gap-3 px-5 py-4 text-red-400 hover:bg-gray-800 transition disabled:opacity-50">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
+                            <LogOut className="w-5 h-5" />
                             <span className="text-sm font-medium">{leaving ? 'Leaving...' : 'Exit group'}</span>
                         </button>
                     ) : (
                         <button onClick={deleteGroup} disabled={deleting}
                             className="w-full flex items-center gap-3 px-5 py-4 text-red-400 hover:bg-gray-800 transition disabled:opacity-50">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
+                            <Trash2 className="w-5 h-5" />
                             <span className="text-sm font-medium">{deleting ? 'Deleting...' : 'Delete group'}</span>
                         </button>
                     )}

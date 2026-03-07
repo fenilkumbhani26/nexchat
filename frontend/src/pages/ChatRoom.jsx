@@ -13,6 +13,7 @@ import GroupInfoPanel from '../components/GroupInfoPanel';
 import SearchPanel from '../components/SearchPanel';
 import { useNotification } from '../hooks/useNotification';
 import { format, isToday, isYesterday } from 'date-fns';
+import { Search, Menu } from 'lucide-react';
 
 export default function ChatRoom() {
     const { user } = useAuth();
@@ -250,9 +251,7 @@ export default function ChatRoom() {
                         <div className="md:hidden bg-gray-800 border-b border-gray-700 px-4 py-3 flex items-center gap-3">
                             <button onClick={() => setShowSidebar(true)}
                                 className="text-gray-400 hover:text-white p-1">
-                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                                </svg>
+                                <Menu className="w-5 h-5" />
                             </button>
                             <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-lg flex items-center justify-center">
@@ -278,9 +277,7 @@ export default function ChatRoom() {
                                     onClick={() => setShowSidebar(true)}
                                     className="md:hidden text-gray-400 hover:text-white p-1 rounded-lg hover:bg-gray-700 transition"
                                 >
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                                    </svg>
+                                    <Menu className="w-5 h-5" />
                                 </button>
 
                                 {activeRoomType === 'private' && activePeer && (
@@ -322,7 +319,7 @@ export default function ChatRoom() {
                                     className={`p-2 rounded-lg transition text-sm ${showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
                                     title="Search messages"
                                 >
-                                    🔍
+                                    <Search className="w-4 h-4" />
                                 </button>
                             </div>
                         </div>

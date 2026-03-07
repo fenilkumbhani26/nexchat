@@ -4,6 +4,7 @@ import useChatStore from '../store/chatStore';
 import { useAuth } from '../context/AuthContext';
 import socket from '../socket';
 import { format } from 'date-fns';
+import { Smile, Reply, Trash2, MoreVertical } from 'lucide-react';
 
 export default function MessageBubble({ msg, roomKey }) {
     const { user } = useAuth();
@@ -94,7 +95,7 @@ export default function MessageBubble({ msg, roomKey }) {
                                 rel="noreferrer"
                                 className="flex items-center gap-2 bg-black bg-opacity-20 px-3 py-2 rounded-lg mb-1 hover:bg-opacity-30"
                             >
-                                <span>📎</span>
+                                <Paperclip className="w-4 h-4" />
                                 <span className="text-xs underline truncate max-w-xs">{msg.fileName}</span>
                             </a>
                         )}
@@ -110,18 +111,18 @@ export default function MessageBubble({ msg, roomKey }) {
                                 onClick={() => setReplyTo(msg)}
                                 className="text-gray-400 hover:text-white text-xs p-1 transition"
                                 title="Reply"
-                            >↩</button>
+                            ><Reply className="w-4 h-4" /></button>
                             <button
                                 onClick={() => setShowEmojiPicker(showEmojiPicker === msg._id ? null : msg._id)}
                                 className="text-gray-400 hover:text-white text-xs p-1 transition"
                                 title="React"
-                            >😊</button>
+                            ><Smile className="w-4 h-4" /></button>
                             {isOwn && (
                                 <button
                                     onClick={handleDelete}
                                     className="text-red-400 hover:text-red-300 text-xs p-1 transition"
                                     title="Delete"
-                                >🗑</button>
+                                ><Trash2 className="w-4 h-4" /></button>
                             )}
                         </div>
                     )}
