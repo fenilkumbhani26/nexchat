@@ -6,23 +6,19 @@ const router = express.Router();
 // Create group
 router.post('/create', authMiddleware, async (req, res) => {
     try {
-        const { name, description, isPublic, memberIds } = req.body;
+        const { name, description, memberIds, isPublic } = req.body;
 
         const members = [
-            { user: req.user.userId, role: 'admin' },
+            { user: req.user.userId, role: 'admin' }, // ← createdBy = admin
             ...(memberIds || []).map(id => ({ user: id, role: 'member' }))
         ];
 
-        const group = await Group.create({
-            name,
-            description,
-            createdBy: req.user.userId,
-            members,
-            isPublic: isPublic !== false
-        });
+        const group = new Group({ name, description, isPublic, createdBy: req.user.userId, members });
+        await group.save();
 
-        await group.populate('members.user', 'username avatar');
-        res.status(201).json(group);
+        // Populate before returning
+        await group.populate('members.user', 'username avatar isOnline');
+        res.json(group);
     } catch (err) {
         res.status(500).json({ message: 'Server error' });
     }
@@ -31,11 +27,11 @@ router.post('/create', authMiddleware, async (req, res) => {
 // Get my groups
 router.get('/my', authMiddleware, async (req, res) => {
     try {
-        const groups = await Group.find({
-            'members.user': req.user.userId
-        }).populate('members.user', 'username avatar isOnline');
+        const groups = await Group.find({ 'members.user': req.user.userId })
+            .populate('members.user', 'username avatar isOnline') // ← add this
+            .populate('createdBy', 'username');
         res.json(groups);
-    } catch (err) {
+    } catch {
         res.status(500).json({ message: 'Server error' });
     }
 });
@@ -89,6 +85,88 @@ router.post('/:id/leave', authMiddleware, async (req, res) => {
         });
         res.json({ message: 'Left group' });
     } catch (err) {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Leave group
+router.post('/:id/leave', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Group not found' });
+        group.members = group.members.filter(
+            m => m.user.toString() !== req.user.userId
+        );
+        await group.save();
+        res.json({ message: 'Left group' });
+    } catch {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Delete group — admin only
+router.delete('/:id', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Not found' });
+        const member = group.members.find(m => m.user.toString() === req.user.userId);
+        if (!member || member.role !== 'admin')
+            return res.status(403).json({ message: 'Only admin can delete' });
+        await Group.findByIdAndDelete(req.params.id);
+        res.json({ message: 'Deleted' });
+    } catch {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Add member — admin only
+router.post('/:id/add-member', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        const requester = group.members.find(m => m.user.toString() === req.user.userId);
+        if (!requester || requester.role !== 'admin')
+            return res.status(403).json({ message: 'Admin only' });
+
+        const alreadyMember = group.members.some(m => m.user.toString() === req.body.userId);
+        if (alreadyMember) return res.status(400).json({ message: 'Already a member' });
+
+        group.members.push({ user: req.body.userId, role: 'member' });
+        await group.save();
+        await group.populate('members.user', 'username avatar isOnline');
+        res.json(group);
+    } catch {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Remove member — admin only
+router.post('/:id/remove-member', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        const requester = group.members.find(m => m.user.toString() === req.user.userId);
+        if (!requester || requester.role !== 'admin')
+            return res.status(403).json({ message: 'Admin only' });
+
+        group.members = group.members.filter(m => m.user.toString() !== req.body.userId);
+        await group.save();
+        await group.populate('members.user', 'username avatar isOnline');
+        res.json(group);
+    } catch {
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+// Update description — admin only
+router.put('/:id/description', authMiddleware, async (req, res) => {
+    try {
+        const group = await Group.findById(req.params.id);
+        const member = group.members.find(m => m.user.toString() === req.user.userId);
+        if (!member || member.role !== 'admin')
+            return res.status(403).json({ message: 'Admin only' });
+        group.description = req.body.description;
+        await group.save();
+        res.json({ message: 'Updated' });
+    } catch {
         res.status(500).json({ message: 'Server error' });
     }
 });

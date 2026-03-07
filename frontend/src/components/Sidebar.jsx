@@ -4,6 +4,7 @@ import useChatStore from '../store/chatStore';
 import UnreadBadge from './UnreadBadge';
 import PublicGroupsList from './PublicGroupsList';
 import api from '../api';
+import socket from '../socket';
 
 export default function Sidebar({ onClose }) {
     const { user, logout } = useAuth();
@@ -22,6 +23,14 @@ export default function Sidebar({ onClose }) {
     useEffect(() => {
         fetchUsers();
         fetchGroups();
+
+        // Re-fetch when socket reconnects
+        socket.on('connect', () => {
+            fetchUsers();
+            fetchGroups();
+        });
+
+        return () => socket.off('connect');
     }, []);
 
     const fetchUsers = async () => {

@@ -9,6 +9,7 @@ import Sidebar from '../components/Sidebar';
 import MessageBubble from '../components/MessageBubble';
 import ChatInput from '../components/ChatInput';
 import WelcomeScreen from '../components/WelcomeScreen';
+import GroupInfoPanel from '../components/GroupInfoPanel';
 import { useNotification } from '../hooks/useNotification';
 import { format, isToday, isYesterday } from 'date-fns';
 
@@ -38,7 +39,8 @@ export default function ChatRoom() {
     const [groupName, setGroupName] = useState('');
     const [groupDesc, setGroupDesc] = useState('');
     const [selectedMembers, setSelectedMembers] = useState([]);
-    const [isPublic, setIsPublic] = useState(true); // ← isPublic field
+    const [isPublic, setIsPublic] = useState(true);
+    const [showGroupInfo, setShowGroupInfo] = useState(false);
 
     const messagesEndRef = useRef(null);
     const hasActiveRoom = activeRoom && activeRoomType;
@@ -66,7 +68,12 @@ export default function ChatRoom() {
     // Connect socket
     useEffect(() => {
         if (!socket.connected) socket.connect();
-        socket.on('connect', () => setIsConnected(true));
+        socket.on('connect', () => {
+            setIsConnected(true);
+            // Re-fetch fresh data on reconnect
+            useChatStore.getState().setMyGroups([]);
+            useChatStore.getState().setAllUsers([]);
+        });
         socket.on('disconnect', () => setIsConnected(false));
         socket.on('connect_error', (err) => {
             if (err.message === 'unauthorized') {
@@ -137,7 +144,10 @@ export default function ChatRoom() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages[roomKey]]);
 
-    useEffect(() => { setShowSidebar(false); }, [activeRoom]);
+    useEffect(() => {
+        setShowSidebar(false);
+        setShowGroupInfo(false);
+    }, [activeRoom]);
 
     const handleSearch = async () => {
         if (!searchQuery.trim()) return;
@@ -272,15 +282,20 @@ export default function ChatRoom() {
                                     </div>
                                 )}
                                 {activeRoomType === 'group' && (
-                                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-sm font-bold shadow">
+                                    <div
+                                        className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center text-white text-sm font-bold shadow cursor-pointer hover:opacity-80 transition"
+                                        onClick={() => setShowGroupInfo(v => !v)}
+                                    >
                                         {activeGroup?.name?.[0]?.toUpperCase()}
                                     </div>
                                 )}
 
-                                <div>
+                                <div
+                                    className={activeRoomType === 'group' ? 'cursor-pointer hover:opacity-80 transition' : ''}
+                                    onClick={() => activeRoomType === 'group' && setShowGroupInfo(v => !v)}
+                                >
                                     <h2 className="text-white font-bold leading-tight text-sm md:text-base flex items-center gap-1.5">
                                         {roomTitle}
-                                        {/* isPublic badge in header */}
                                         {activeRoomType === 'group' && (
                                             <span className="text-xs text-gray-400">
                                                 {activeGroup?.isPublic ? '🌐' : '🔒'}
@@ -296,6 +311,16 @@ export default function ChatRoom() {
                                     <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></span>
                                     <span className="hidden md:inline">{isConnected ? 'Connected' : 'Reconnecting...'}</span>
                                 </div>
+                                {/* Group Info button — only for groups */}
+                                {activeRoomType === 'group' && (
+                                    <button
+                                        onClick={() => setShowGroupInfo(v => !v)}
+                                        className={`p-2 rounded-lg transition text-sm ${showGroupInfo ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
+                                        title="Group Info"
+                                    >
+                                        👥
+                                    </button>
+                                )}
                                 <button onClick={toggleSearch}
                                     className={`p-2 rounded-lg transition text-sm ${showSearch ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}>
                                     🔍
@@ -553,6 +578,14 @@ export default function ChatRoom() {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Group Info Panel — WhatsApp style */}
+            {showGroupInfo && activeRoomType === 'group' && (
+                <GroupInfoPanel
+                    group={activeGroup}
+                    onClose={() => setShowGroupInfo(false)}
+                />
             )}
 
             {/* Profile Modal */}
