@@ -1,12 +1,28 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const router = express.Router();
 
+const registerValidation = [
+    body('username').trim().isLength({ min: 3, max: 30 }).withMessage('Username 3–30 chars'),
+    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').isLength({ min: 6 }).withMessage('Password min 6 chars')
+];
+
+const loginValidation = [
+    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').notEmpty().withMessage('Password required')
+];
+
 // Register
-router.post('/register', async (req, res) => {
+router.post('/register', registerValidation, async (req, res) => {
     try {
+        const errs = validationResult(req);
+        if (!errs.isEmpty()) {
+            return res.status(400).json({ message: errs.array()[0]?.msg || 'Validation failed' });
+        }
         const { username, email, password } = req.body;
 
         // Check existing user
@@ -50,8 +66,12 @@ router.post('/register', async (req, res) => {
 });
 
 // Login
-router.post('/login', async (req, res) => {
+router.post('/login', loginValidation, async (req, res) => {
     try {
+        const errs = validationResult(req);
+        if (!errs.isEmpty()) {
+            return res.status(400).json({ message: errs.array()[0]?.msg || 'Validation failed' });
+        }
         const { email, password } = req.body;
 
         const user = await User.findOne({ email });

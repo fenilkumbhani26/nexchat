@@ -19,20 +19,27 @@ const storage = multer.diskStorage({
     }
 });
 
+const allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 const upload = multer({
     storage,
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+    fileFilter: (req, file, cb) => {
+        if (allowedMimes.includes(file.mimetype)) cb(null, true);
+        else cb(new Error('File type not allowed'), false);
+    }
 });
 
 // Upload file
 router.post('/upload', authMiddleware, upload.single('file'), (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-        const fileUrl = `${process.env.SERVER_URL}/uploads/${req.file.filename}`;
+        const serverUrl = process.env.SERVER_URL || `${req.protocol}://${req.get('host')}`;
+        const fileUrl = `${serverUrl.replace(/\/$/, '')}/uploads/${req.file.filename}`;
         const fileType = req.file.mimetype.startsWith('image/') ? 'image' : 'file';
         res.json({ fileUrl, fileType, fileName: req.file.originalname });
     } catch (err) {
-        res.status(500).json({ message: 'Upload failed' });
+        const msg = err.message === 'File type not allowed' ? err.message : 'Upload failed';
+        res.status(400).json({ message: msg });
     }
 });
 

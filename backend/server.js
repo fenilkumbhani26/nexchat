@@ -6,6 +6,9 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
+const { validateEnv } = require('./config/env');
+validateEnv();
+
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const groupRoutes = require('./routes/groups');
@@ -16,21 +19,68 @@ const User = require('./models/User');
 const app = express();
 const server = http.createServer(app);
 
+const isProd = process.env.NODE_ENV === 'production';
+const clientUrl = process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:5173');
+
+if (isProd) app.set('trust proxy', 1); // For rate limiting behind reverse proxy
+
 const io = new Server(server, {
-    cors: { origin: process.env.CLIENT_URL, methods: ['GET', 'POST'] }
+    cors: { origin: clientUrl || true, methods: ['GET', 'POST'] }
 });
 
-// Middleware
-app.use(cors({ origin: process.env.CLIENT_URL }));
-app.use(express.json());
+// Security middleware
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+
+app.use(helmet({ contentSecurityPolicy: false })); // CSP can block inline scripts; disable for SPA
+app.use(cors({ origin: clientUrl || true, credentials: true }));
+app.use(express.json({ limit: '10kb' }));
+
+// Rate limiting
+app.use('/api/auth', rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many attempts, try again later' }
+}));
+app.use('/api/', rateLimit({
+    windowMs: 1 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many requests' }
+}));
+
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/messages', messageRoutes);
-app.get('/', (req, res) => res.json({ message: 'Nexchat API' }));
+app.get('/api', (req, res) => res.json({ message: 'Nexchat API', version: '1.0' }));
+
+// Serve frontend in production
+if (isProd) {
+    app.use(express.static(path.join(__dirname, '../frontend/dist')));
+    app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+        res.sendFile(path.join(__dirname, '../frontend/dist/index.html'));
+    });
+}
+
+// Global error handler
+app.use((err, req, res, next) => {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: 'File too large (max 10MB)' });
+    }
+    if (err.message === 'File type not allowed') {
+        return res.status(400).json({ message: err.message });
+    }
+    console.error(err);
+    res.status(500).json({ message: isProd ? 'Server error' : err.message });
+});
 
 // ── Socket.io ──────────────────────────────────────────
 const onlineUsers = new Map(); // socketId -> { userId, username, avatar }
