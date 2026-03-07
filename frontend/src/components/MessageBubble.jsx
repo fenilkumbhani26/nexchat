@@ -4,7 +4,7 @@ import useChatStore from '../store/chatStore';
 import { useAuth } from '../context/AuthContext';
 import socket from '../socket';
 import { format } from 'date-fns';
-import { Smile, Reply, Trash2, MoreVertical } from 'lucide-react';
+import { Smile, Reply, Trash2, Paperclip } from 'lucide-react';
 
 export default function MessageBubble({ msg, roomKey }) {
     const { user } = useAuth();

@@ -75,8 +75,11 @@ io.on('connection', (socket) => {
         socket.join(room);
         socketRooms.get(socket.id).add(room);
 
-        // Load message history
-        const messages = await Message.find({ room, isDeleted: false })
+        // Load message history (group rooms use groupId, others use room)
+        const query = room.startsWith('group_')
+            ? { groupId: room.replace('group_', ''), isDeleted: false }
+            : { room, isDeleted: false };
+        const messages = await Message.find(query)
             .sort({ createdAt: -1 }).limit(50).lean();
         socket.emit('message_history', messages.reverse());
 

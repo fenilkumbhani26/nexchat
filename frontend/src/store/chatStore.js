@@ -32,8 +32,6 @@ const useChatStore = create((set, get) => ({
 
     // UI state
     replyTo: null,
-    searchQuery: '',
-    searchResults: [],
     showSearch: false,
     showProfile: null,
     showEmojiPicker: null,
@@ -42,7 +40,7 @@ const useChatStore = create((set, get) => ({
     setActiveRoom: (room, type, peer, group) => set({
         activeRoom: room, activeRoomType: type,
         activePeer: peer, activeGroup: group,
-        replyTo: null, showSearch: false, searchQuery: ''
+        replyTo: null, showSearch: false
     }),
 
     addMessage: (roomKey, message) => set(state => ({
@@ -82,8 +80,6 @@ const useChatStore = create((set, get) => ({
     setAllUsers: (users) => set({ allUsers: users }),
     setMyGroups: (groups) => set({ myGroups: groups }),
     setPublicGroups: (groups) => set({ publicGroups: groups }),
-    setSearchQuery: (q) => set({ searchQuery: q }),
-    setSearchResults: (r) => set({ searchResults: r }),
     toggleSearch: () => set(s => ({ showSearch: !s.showSearch })),
     setShowProfile: (u) => set({ showProfile: u }),
     setShowEmojiPicker: (id) => set({ showEmojiPicker: id }),

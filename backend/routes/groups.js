@@ -80,18 +80,6 @@ router.post('/:id/join', authMiddleware, async (req, res) => {
 // Leave group
 router.post('/:id/leave', authMiddleware, async (req, res) => {
     try {
-        await Group.findByIdAndUpdate(req.params.id, {
-            $pull: { members: { user: req.user.userId } }
-        });
-        res.json({ message: 'Left group' });
-    } catch (err) {
-        res.status(500).json({ message: 'Server error' });
-    }
-});
-
-// Leave group
-router.post('/:id/leave', authMiddleware, async (req, res) => {
-    try {
         const group = await Group.findById(req.params.id);
         if (!group) return res.status(404).json({ message: 'Group not found' });
         group.members = group.members.filter(
@@ -123,11 +111,13 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 router.post('/:id/add-member', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Group not found' });
+        if (!req.body.userId) return res.status(400).json({ message: 'userId required' });
         const requester = group.members.find(m => m.user.toString() === req.user.userId);
         if (!requester || requester.role !== 'admin')
             return res.status(403).json({ message: 'Admin only' });
 
-        const alreadyMember = group.members.some(m => m.user.toString() === req.body.userId);
+        const alreadyMember = group.members.some(m => m.user.toString() === String(req.body.userId));
         if (alreadyMember) return res.status(400).json({ message: 'Already a member' });
 
         group.members.push({ user: req.body.userId, role: 'member' });
@@ -143,11 +133,13 @@ router.post('/:id/add-member', authMiddleware, async (req, res) => {
 router.post('/:id/remove-member', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Group not found' });
+        if (!req.body.userId) return res.status(400).json({ message: 'userId required' });
         const requester = group.members.find(m => m.user.toString() === req.user.userId);
         if (!requester || requester.role !== 'admin')
             return res.status(403).json({ message: 'Admin only' });
 
-        group.members = group.members.filter(m => m.user.toString() !== req.body.userId);
+        group.members = group.members.filter(m => m.user.toString() !== String(req.body.userId));
         await group.save();
         await group.populate('members.user', 'username avatar isOnline');
         res.json(group);
@@ -160,6 +152,7 @@ router.post('/:id/remove-member', authMiddleware, async (req, res) => {
 router.put('/:id/description', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Group not found' });
         // Any member can update description
         const isMember = group.members.some(m => m.user.toString() === req.user.userId);
         if (!isMember) return res.status(403).json({ message: 'Not a member' });
@@ -175,6 +168,7 @@ router.put('/:id/description', authMiddleware, async (req, res) => {
 router.put('/:id/icon', authMiddleware, async (req, res) => {
     try {
         const group = await Group.findById(req.params.id);
+        if (!group) return res.status(404).json({ message: 'Group not found' });
         // Any member can update avatar (remove admin check)
         const isMember = group.members.some(m => m.user.toString() === req.user.userId);
         if (!isMember) return res.status(403).json({ message: 'Not a member' });

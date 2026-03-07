@@ -19,7 +19,6 @@ export default function Sidebar({ onClose }) {
 
     const [tab, setTab] = useState('people');
     const [search, setSearch] = useState('');
-    const [joinConfirm, setJoinConfirm] = useState(null);
 
     useEffect(() => {
         fetchUsers();

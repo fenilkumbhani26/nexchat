@@ -23,8 +23,6 @@ export default function ChatRoom() {
         updateReaction, markDeleted,
         onlineUsers, setOnlineUsers,
         showSearch, toggleSearch,
-        searchQuery, setSearchQuery,
-        searchResults, setSearchResults,
         showProfile, setShowProfile,
         incrementUnread,
         showCreateGroup, setShowCreateGroup,

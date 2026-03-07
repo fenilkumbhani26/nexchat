@@ -2,8 +2,6 @@ export default function WelcomeScreen({ username }) {
     const tips = [
         "Go to People tab to start a private conversation",
         "Create a group from the Groups tab and add members",
-        "Go to People tab to start a private conversation",
-        "Create a group from the Groups tab",
         "Hover over a message to react or reply",
         "Click the 📎 icon to share files and images",
         "Press Enter to send a message quickly",

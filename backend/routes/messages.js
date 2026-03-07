@@ -40,12 +40,11 @@ router.post('/upload', authMiddleware, upload.single('file'), (req, res) => {
 router.get('/search', authMiddleware, async (req, res) => {
     try {
         const { q, room } = req.query;
-        if (!q) return res.json([]);
-        const messages = await Message.find({
-            room,
-            text: { $regex: q, $options: 'i' },
-            isDeleted: false
-        })
+        if (!q || !room) return res.json([]);
+        const query = room.startsWith('group_')
+            ? { groupId: room.replace('group_', ''), text: { $regex: q, $options: 'i' }, isDeleted: false }
+            : { room, text: { $regex: q, $options: 'i' }, isDeleted: false };
+        const messages = await Message.find(query)
             .sort({ createdAt: -1 })
             .limit(20);
         res.json(messages);
